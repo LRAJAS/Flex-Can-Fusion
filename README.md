@@ -131,4 +131,4 @@ Follow along in [docs/plans/M2a-implementation-plan.md](docs/plans/M2a-implement
 
 ## License
 
-Proprietary / Internal Engineering Project. All rights reserved.
+Distributed under the Apache-2.0 License. See `LICENSE` for more information.
