@@ -1,0 +1,44 @@
+# Rust build artifacts
+target/
+**/*.rs.bk
+Cargo.lock
+
+# C / CMake build artifacts
+build/
+cmake-build-*/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.elf
+*.bin
+*.hex
+*.map
+*.d
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.cproject
+.settings/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Testing & Coverage
+*.gcda
+*.gcno
+*.gcov
+coverage/
+
+# Environment / Local overrides
+.env
+.env.*
+!.env.example
