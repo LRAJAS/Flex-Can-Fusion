@@ -16,6 +16,7 @@ cmake-build-*/
 *.hex
 *.map
 *.d
+*.exe
 
 # IDE and Editor files
 .vscode/

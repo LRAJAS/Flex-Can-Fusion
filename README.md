@@ -2,74 +2,89 @@
 
 > **Portable, Hardware-Independent CAN Bus Middleware for Embedded Systems & Robotics**
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](ROADMAP.md)
-[![Rust](https://img.shields.io/badge/Rust-no__std-orange.svg)](docs/adr/ADR-0002-rust-core-architecture.md)
-[![C](https://img.shields.io/badge/C-C11-green.svg)](ROADMAP.md)
-[![Milestone](https://img.shields.io/badge/Milestone-M2a%20(Active)-yellow.svg)](docs/plans/M2a-implementation-plan.md)
+[![Standard](https://img.shields.io/badge/C-C11-blue.svg)](ROADMAP.md)
+[![Compiler](https://img.shields.io/badge/GCC-13.3%2B%20%7C%20Clang-brightgreen.svg)](CMakeLists.txt)
+[![Tests](https://img.shields.io/badge/tests-7%2F7%20passing-success.svg)](tests/unit/test_can_frame.c)
+[![Warnings](https://img.shields.io/badge/warnings-zero%20(-Wall%20-Wextra%20-Werror)-success.svg)](CMakeLists.txt)
+[![Milestone](https://img.shields.io/badge/milestone-M2%20Complete-brightgreen.svg)](ROADMAP.md)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 ---
 
 ## Executive Summary
 
-Writing reliable, portable CAN firmware in embedded systems is notoriously difficult. CAN code is often tightly coupled to a specific MCU vendor's HAL library, mixed with application-layer sensor logic, and testable only on real hardware.
+Writing reliable, portable CAN firmware in embedded systems is notoriously difficult. Typical implementations tightly couple driver code to vendor-specific MCU libraries, entangle application-layer sensor logic into communication stacks, and force verification onto physical silicon.
 
 **FlexCAN breaks this pattern.**
 
-The core logic of CAN communication — frame representation, the ISO 11898 error confinement state machine, and bit timing calculations — does not depend on any specific microcontroller. A CAN frame is a CAN frame whether running on an STM32 bxCAN, an MCP2515 over SPI, or an RP2350. FlexCAN decouples the universal transport logic from silicon-specific drivers, providing a portable, testable, and robust CAN middleware layer.
+The core logic of CAN communication — frame representation, bit packing, the ISO 11898 error confinement state machine, and bit timing calculations — has nothing to do with which microcontroller is running. A CAN frame is a CAN frame whether driven by an MCP2515 over SPI, an STM32 bxCAN peripheral, or an RP2350. FlexCAN decouples transport logic from silicon-specific drivers, providing an ultra-portable, host-testable C11 middleware layer.
 
-For full architectural motivations, read [VISION.md](VISION.md).
+For full architectural motivations and non-negotiable boundaries, see [VISION.md](VISION.md).
 
 ---
 
 ## Guiding Principles
 
 1. **Portability is the Primary Value:**
-   The core middleware must compile and be 100% testable on any host machine without requiring physical hardware.
-2. **Architecture Before Implementation:**
-   No code is written without an approved architectural brief. Decisions live in Architecture Decision Records (ADRs) within the repository, not in ephemeral conversation histories.
-3. **One Engineering Problem Per Milestone:**
-   Progress is achieved through small, reviewable, and well-documented steps rather than massive, unverified redesigns.
-4. **Safety & Zero Allocations:**
-   * `#![no_std]` and zero dynamic memory allocation (`no heap`, no `malloc`).
-   * `#![forbid(unsafe_code)]` enforced at compile time for all core middleware logic.
-   * All `unsafe` code is strictly isolated to the FFI boundary (`flexcan-sys`).
-5. **Clear Boundaries:**
-   FlexCAN will **never** contain sensor drivers, IMU algorithms, or required RTOS dependencies. The core works in a bare-metal polling loop out of the box.
+   The core must compile and test cleanly on any host machine using standard `gcc -std=c11` without vendor SDKs or hardware headers.
+2. **Zero Dynamic Memory Allocation:**
+   Real-time embedded systems cannot tolerate heap fragmentation or non-deterministic allocations. FlexCAN uses zero heap allocation (`no malloc`, no dynamic buffers).
+3. **Architecture Before Implementation:**
+   Decisions live in documented architectural briefs and roadmaps within the repository — the repository is the single source of truth.
+4. **One Engineering Problem Per Milestone:**
+   Progress is achieved through small, reviewable, well-tested improvements rather than monolithic rewrites.
+5. **Clear Separation of Concerns:**
+   FlexCAN is middleware. It does not contain sensor drivers (IMUs, temperature sensors), sensor fusion algorithms, or required RTOS dependencies.
 
 ---
 
-## Dual-Language Architecture
+## Architecture: C VTable Unified Controller Interface
 
-FlexCAN adopts a dual-language stack balancing memory safety with real-world embedded hardware support:
+FlexCAN operates as a **pure C11 middleware library** (zero Rust, zero Cargo, zero FFI overhead). Controller polymorphism is achieved through an explicit, clean C function pointer VTable:
 
 ```
 ┌────────────────────────────────────────────────────────┐
-│                   flexcan-core (Rust)                  │
-│  - Pure safe Rust: #![no_std], #![forbid(unsafe_code)] │
-│  - Portable CanFrame & CanBusState types               │
-│  - ISO 11898 Error Confinement State Machine           │
-│  - Bit Timing Calculations & Validation                │
-│  - Unified CanController Trait Interface               │
-│  - Implements embedded_can::Frame                      │
+│                    Application Code                    │
+│   ctrl.ops->init(&ctrl)                                │
+│   ctrl.ops->transmit(&ctrl, &frame)                    │
 └───────────────────────────┬────────────────────────────┘
-                            │ FFI Boundary (Safe API)
+                            │ Public Controller API
 ┌───────────────────────────▼────────────────────────────┐
-│                    flexcan-sys (Rust / C)              │
-│  - Unsafe FFI wrappers & C ABI bindings                │
-│  - Hand-written safe wrappers for HAL function tables  │
-│  - Controller adapters (e.g. Mcp2515Controller)        │
+│                  flexcan_controller_t                  │
+│       ops: const flexcan_controller_ops_t *            │
+│       ctx: void * (device private context)             │
 └───────────────────────────┬────────────────────────────┘
-                            │ C HAL Interface
+                            │ VTable Function Dispatch
 ┌───────────────────────────▼────────────────────────────┐
-│                Hardware Controllers & MCU HAL          │
-│  - MCP2515 (C driver), MCP2517FD (CAN-FD)              │
-│  - MCU HAL: STM32F407 (C), RP2350 Pico SDK (C)         │
+│                flexcan_controller_ops_t                │
+│   · init(ctrl)                                         │
+│   · transmit(ctrl, frame)                              │
+│   · receive(ctrl, frame_out)                           │
+│   · get_bus_state(ctrl, state_out)                     │
+│   · set_filter(ctrl, index, filter)                    │
+│   · deinit(ctrl)                                       │
+└───────────────────────────┬────────────────────────────┘
+                            │ Static Adapters
+┌───────────────────────────▼────────────────────────────┐
+│         Hardware Controller Port (e.g. MCP2515)         │
+│   vtbl_init()          → mcp2515_init()                │
+│   vtbl_transmit()      → mcp2515_transmit() (buffers)  │
+│   vtbl_receive()       → mcp2515_receive()             │
+│   vtbl_get_bus_state() → error state evaluation        │
+│   vtbl_set_filter()    → mcp2515_set_filter()          │
+└───────────────────────────┬────────────────────────────┘
+                            │ Hardware Abstraction (Injected)
+┌───────────────────────────▼────────────────────────────┐
+│                      Platform HAL                      │
+│        hal_spi_t · hal_gpio_t · hal_timer_t            │
+│             (STM32F407, RP2350, Mock HAL)              │
 └────────────────────────────────────────────────────────┘
 ```
 
-* **`flexcan-core` (Rust):** Houses all hardware-independent middleware logic. Strictly verified on host machines with unit tests.
-* **`flexcan-sys` (Rust/C FFI):** Bridges the safe Rust controller trait to the C HAL and register-level drivers. All `unsafe` blocks are documented and audited here.
-* **Hardware Layer (C):** Leverages vendor SDKs and tested silicon drivers without polluting the core logic.
+### Key Architectural Invariants:
+* **Uniform Return Codes:** Every public function returns a standardized `flexcan_status_t` (`FLEXCAN_OK`, `FLEXCAN_ERR_BUFFER_FULL`, `FLEXCAN_ERR_NO_DATA`, `FLEXCAN_ERR_BUS_OFF`, etc.).
+* **Non-Blocking Operation:** `transmit()` returns `FLEXCAN_ERR_BUFFER_FULL` if all hardware TX mailboxes are occupied; `receive()` returns `FLEXCAN_ERR_NO_DATA` when the RX FIFO is empty.
+* **Injected HAL Dependencies:** Controller drivers never call vendor SDK functions directly. All SPI, GPIO, and timing operations pass through explicit function-pointer structures (`hal_spi_t`, `hal_gpio_t`, `hal_timer_t`), enabling 100% host mock testing.
 
 ---
 
@@ -77,58 +92,91 @@ FlexCAN adopts a dual-language stack balancing memory safety with real-world emb
 
 ```text
 Flex-CAN/
-├── .gitignore                               # Ignore rules for Rust & C/CMake artifacts
-├── README.md                                # Project overview and guide (this document)
-├── VISION.md                                # Vision, philosophy, and architectural boundaries
-├── ROADMAP.md                               # Canonical engineering roadmap (M0 to M7)
-└── docs/
-    ├── adr/
-    │   └── ADR-0002-rust-core-architecture.md  # Rust core architecture & trait design ADR
-    └── plans/
-        └── M2a-implementation-plan.md       # Step-by-step implementation plan for Milestone 2a
+├── CMakeLists.txt                # CMake build configuration (host tests & MCU targets)
+├── LICENSE                       # Apache 2.0 License
+├── README.md                     # Project documentation (this file)
+├── ROADMAP.md                    # Engineering roadmap (pure C11, M0–M7)
+├── VISION.md                     # Project vision and architectural manifesto
+├── .gitignore                    # Build, IDE, and OS ignore rules
+├── include/                      # Public API Surface
+│   ├── flexcan.h                 # Master include header
+│   ├── flexcan_controller.h      # C VTable, flexcan_status_t, flexcan_controller_t
+│   ├── flexcan_error.h           # Public bus error definitions
+│   └── flexcan_types.h           # CAN frame types and bit-packing utilities
+├── core/                         # Hardware-Independent Core Logic
+│   └── can_stack/
+│       ├── can_frame.c / .h      # CAN frame representation & bounds
+│       ├── can_error.c / .h      # ISO 11898 error confinement state machine
+│       └── can_timing.c / .h     # Bit timing computation & validation
+├── controllers/                  # Hardware Controller Ports
+│   └── mcp2515/
+│       ├── mcp2515.c             # Full driver + VTable adapter + mcp2515_get_controller()
+│       └── mcp2515.h             # Controller-specific structures and register map
+├── hal/                          # Hardware Abstraction Layer
+│   └── hal_interface.h           # Function pointer tables for SPI, GPIO, and Timers
+└── tests/                        # Host-Buildable Test Suite
+    └── unit/
+        └── test_can_frame.c      # 7/7 unit tests (bit packing, FSM, timing, VTable)
 ```
 
-*Upcoming crate structure (during M2a/M2b):*
-* `crates/flexcan-core/` — Safe Rust core library (`no_std`).
-* `crates/flexcan-sys/` — FFI bridge and C HAL bindings.
-* `controllers/` — C-based hardware controller drivers (e.g., MCP2515).
-* `examples/` — Integration and reference examples (micro-ROS, sensor fusion).
+---
+
+## Milestone Status
+
+| Milestone | Title | Language | Status | Deliverables / Acceptance |
+|---|---|---|---|---|
+| **M0** | Repository Foundation | C11 | ✅ Complete | Vision, constitutional rules, documentation structure |
+| **M1** | Repository Refactor | C11 | ✅ Complete | Core decoupled from app, timing verified, 6 host tests |
+| **M2** | Unified Controller Interface | C11 | ✅ Complete | C VTable interface (`flexcan_controller.h`), MCP2515 adapter, 7/7 tests |
+| **M3** | STM32F407 Hardware Bring-Up | C11 | 🔲 Next | First physical silicon verification: TX/RX on physical bus |
+| **M4a** | micro-ROS Reference Integration | C11 | 🔲 Planned | Micro XRCE-DDS transport over `flexcan_controller_t` |
+| **M4b** | DroneCAN / Cyphal Integration | C11 | ⏸ Deferred | Secondary protocol proof (gated on M4a) |
+| **M5** | RP2350 HAL Port | C11 | 🔲 Planned | Second silicon target (Pico SDK), portability proof |
+| **M6** | RTOS Integration Layer | C11 | 🔲 Planned | Opt-in FreeRTOS queue/task wrapper |
+| **M7** | CAN-FD Support | C11 | 🔲 Planned | 64-byte payloads, MCP2517FD driver, version 0.2.0 |
 
 ---
 
-## Milestone Roadmap
+## Building and Running Tests
 
-| Milestone | Title | Status | Primary Focus |
-|---|---|---|---|
-| **M0** | Repository Foundation | ✅ Complete | Vision, constitutional rules, documentation hierarchy |
-| **M1** | Phase 1 Repository Refactor | ✅ Complete | C reference prototype, clean API boundary, 6 host tests |
-| **M2a** | Rust Architecture & `embedded-can` | 🟡 Active | Crate skeletons, trait design, ABI layout verification |
-| **FFI** | FFI Safety Contract | 🔲 Queued | Rigorous audit and specification of the C/Rust boundary |
-| **M2b** | Rust Core Implementation | 🔲 Planned | Core logic port to Rust, MCP2515 FFI wiring, host test parity |
-| **M3** | STM32F407 Hardware Bring-Up | 🔲 Planned | First silicon verification, physical CAN frame TX/RX |
-| **M4a** | micro-ROS Reference Integration | 🔲 Planned | Micro XRCE-DDS CAN transport reference implementation |
-| **M4b** | DroneCAN / Cyphal Integration | ⏸ Deferred | Secondary protocol validation (contingent on M4a) |
-| **M5** | RP2350 HAL Port | 🔲 Planned | Second silicon target, portability proof |
-| **M6** | RTOS / Async Integration Layer | 🔲 Planned | Opt-in FreeRTOS / Embassy integration |
-| **M7** | CAN-FD Support | 🔲 Planned | 64-byte payloads, MCP2517FD, version 0.2.0 |
+### Host Unit Tests (No Hardware Required)
 
-See [ROADMAP.md](ROADMAP.md) for full milestone details and technology horizons.
+You can build and run the test suite directly with any C11 compiler or via CMake:
 
----
+#### Option A: Direct GCC Compilation
+```bash
+gcc -std=c11 -Wall -Wextra -Werror -I. -I./include \
+    tests/unit/test_can_frame.c \
+    core/can_stack/can_error.c \
+    core/can_stack/can_timing.c \
+    -o test_can_frame
 
-## Current Status: Milestone 2a
+./test_can_frame
+```
 
-The project is currently executing **Milestone 2a (Rust Architecture and `embedded-can` Evaluation)**:
-1. Setting up the dual-crate layout (`flexcan-core` and `flexcan-sys`).
-2. Defining core types (`CanFrame`, `CanBusState`, `FlexcanStatus`, `CanFilter`).
-3. Prototyping the `CanController` trait and evaluating `embedded-can` interoperability.
-4. Verifying C/Rust ABI alignment for HAL function tables (`ctest2` / `build.rs`).
-5. Auditing `Send` / `Sync` safety semantics for hardware controller handles.
+#### Option B: CMake & CTest
+```bash
+cmake -B build -DTARGET_PLATFORM=host
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
 
-Follow along in [docs/plans/M2a-implementation-plan.md](docs/plans/M2a-implementation-plan.md).
+### Verified Test Results
+```text
+=== FlexCAN Core Unit Tests ===
+  PASS  test_bit_packing
+  PASS  test_frame_layout
+  PASS  test_error_fsm_transitions
+  PASS  test_error_fsm_recovery
+  PASS  test_timing_validate
+  PASS  test_timing_compute
+  PASS  test_vtable_interface
+================================
+All tests PASSED. (7/7)
+```
 
 ---
 
 ## License
 
-Distributed under the Apache-2.0 License. See `LICENSE` for more information.
+Distributed under the Apache-2.0 License. See [LICENSE](LICENSE) for full details.
