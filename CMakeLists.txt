@@ -83,6 +83,29 @@ elseif(TARGET_PLATFORM STREQUAL "stm32f4")
         flexcan_core flexcan_hal_stm32f4 flexcan_controllers
     )
 
+    # M3 Smoke Test Firmware Target
+    add_executable(m3_smoke_test
+        examples/m3_smoke_test/main.c
+        cmake/startup_stm32f407xx.s
+    )
+    target_include_directories(m3_smoke_test PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/include
+    )
+    target_link_libraries(m3_smoke_test PRIVATE flexcan)
+    target_link_options(m3_smoke_test PRIVATE
+        -T${CMAKE_SOURCE_DIR}/cmake/stm32f407.ld
+        -Wl,-Map=${CMAKE_BINARY_DIR}/m3_smoke_test.map
+    )
+
+    # Post-build: generate .bin and .hex
+    add_custom_command(TARGET m3_smoke_test POST_BUILD
+        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:m3_smoke_test> ${CMAKE_BINARY_DIR}/m3_smoke_test.bin
+        COMMAND ${CMAKE_OBJCOPY} -O ihex   $<TARGET_FILE:m3_smoke_test> ${CMAKE_BINARY_DIR}/m3_smoke_test.hex
+        COMMAND ${CMAKE_SIZE} $<TARGET_FILE:m3_smoke_test>
+        COMMENT "Generating .bin and .hex firmware images"
+    )
+
 else()
     message(FATAL_ERROR "Unknown TARGET_PLATFORM: ${TARGET_PLATFORM}. Use host or stm32f4.")
 endif()

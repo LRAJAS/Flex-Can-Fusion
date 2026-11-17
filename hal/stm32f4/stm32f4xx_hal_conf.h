@@ -12,12 +12,18 @@
 /* Enabled modules */
 #define HAL_MODULE_ENABLED
 #define HAL_RCC_MODULE_ENABLED
+#define HAL_FLASH_MODULE_ENABLED
+#define HAL_PWR_MODULE_ENABLED
 #define HAL_GPIO_MODULE_ENABLED
+#define HAL_DMA_MODULE_ENABLED
 #define HAL_SPI_MODULE_ENABLED
 #define HAL_I2C_MODULE_ENABLED
 #define HAL_TIM_MODULE_ENABLED
 #define HAL_UART_MODULE_ENABLED
 #define HAL_CORTEX_MODULE_ENABLED
+
+#define VDD_VALUE                3300U
+#define TICK_INT_PRIORITY        0x0FU
 
 /* Oscillator values — STM32F407-Discovery: 8 MHz HSE crystal */
 #if !defined(HSE_VALUE)
@@ -59,8 +65,20 @@
 #  include "stm32f4xx_hal_rcc.h"
 #  include "stm32f4xx_hal_rcc_ex.h"
 #endif
+#ifdef HAL_FLASH_MODULE_ENABLED
+#  include "stm32f4xx_hal_flash.h"
+#  include "stm32f4xx_hal_flash_ex.h"
+#endif
+#ifdef HAL_PWR_MODULE_ENABLED
+#  include "stm32f4xx_hal_pwr.h"
+#  include "stm32f4xx_hal_pwr_ex.h"
+#endif
 #ifdef HAL_GPIO_MODULE_ENABLED
 #  include "stm32f4xx_hal_gpio.h"
+#endif
+#ifdef HAL_DMA_MODULE_ENABLED
+#  include "stm32f4xx_hal_dma.h"
+#  include "stm32f4xx_hal_dma_ex.h"
 #endif
 #ifdef HAL_CORTEX_MODULE_ENABLED
 #  include "stm32f4xx_hal_cortex.h"

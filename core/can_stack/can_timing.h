@@ -1,6 +1,6 @@
 /**
  * @file    can_timing.h
- * @brief   FlexCAN Core — Bit Timing Configuration
+ * @brief   FlexCAN Core — CAN Bit Timing Configuration
  */
 
 #ifndef CAN_TIMING_H
@@ -24,14 +24,23 @@ typedef struct {
     uint8_t  sample_point_pct;
 } can_timing_config_t;
 
-/* Verified: 42MHz/(7×12)=500000bps, SP=83% */
+/* ---- STM32F4 APB1 @ 42 MHz ---- */
+/* Verified: 42MHz / (7 x 12)  = 500000 bps, SP = 83% */
 extern const can_timing_config_t CAN_TIMING_STM32F4_500K;
-/* Verified: 42MHz/(14×12)=250000bps, SP=83% */
+/* Verified: 42MHz / (14 x 12) = 250000 bps, SP = 83% */
 extern const can_timing_config_t CAN_TIMING_STM32F4_250K;
-/* Verified: 16MHz/(4×8)=500000bps, SP=75% */
+
+/* ---- MCP2515 with 16 MHz crystal ---- */
+/* Verified: 16MHz / (4 x 8) = 500000 bps, SP = 75% */
 extern const can_timing_config_t CAN_TIMING_MCP2515_16MHz_500K;
-/* Verified: 16MHz/(8×8)=250000bps, SP=75% */
+/* Verified: 16MHz / (8 x 8) = 250000 bps, SP = 75% */
 extern const can_timing_config_t CAN_TIMING_MCP2515_16MHz_250K;
+
+/* ---- MCP2515 with 8 MHz crystal (the modules on hand) ---- */
+/* Verified: 8MHz / (2 x 8) = 500000 bps, SP = 75% */
+extern const can_timing_config_t CAN_TIMING_MCP2515_8MHz_500K;
+/* Verified: 8MHz / (4 x 8) = 250000 bps, SP = 75% */
+extern const can_timing_config_t CAN_TIMING_MCP2515_8MHz_250K;
 
 bool     can_timing_validate   (const can_timing_config_t *cfg);
 uint32_t can_timing_actual_baud(const can_timing_config_t *cfg);

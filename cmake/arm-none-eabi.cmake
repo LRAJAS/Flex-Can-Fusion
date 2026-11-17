@@ -29,13 +29,19 @@ else()
     message(STATUS "TOOLCHAIN_PATH not set — assuming arm-none-eabi-gcc is on PATH")
 endif()
 
-set(CMAKE_C_COMPILER    "${_TC_PREFIX}gcc${CMAKE_EXECUTABLE_SUFFIX}")
-set(CMAKE_CXX_COMPILER  "${_TC_PREFIX}g++${CMAKE_EXECUTABLE_SUFFIX}")
-set(CMAKE_ASM_COMPILER  "${_TC_PREFIX}gcc${CMAKE_EXECUTABLE_SUFFIX}")
-set(CMAKE_OBJCOPY       "${_TC_PREFIX}objcopy" CACHE FILEPATH "")
-set(CMAKE_OBJDUMP       "${_TC_PREFIX}objdump" CACHE FILEPATH "")
-set(CMAKE_SIZE          "${_TC_PREFIX}size"    CACHE FILEPATH "")
-set(CMAKE_AR            "${_TC_PREFIX}ar"      CACHE FILEPATH "")
+if(CMAKE_HOST_WIN32)
+    set(_EXE ".exe")
+else()
+    set(_EXE "")
+endif()
+
+set(CMAKE_C_COMPILER    "${_TC_PREFIX}gcc${_EXE}")
+set(CMAKE_CXX_COMPILER  "${_TC_PREFIX}g++${_EXE}")
+set(CMAKE_ASM_COMPILER  "${_TC_PREFIX}gcc${_EXE}")
+set(CMAKE_OBJCOPY       "${_TC_PREFIX}objcopy${_EXE}" CACHE FILEPATH "")
+set(CMAKE_OBJDUMP       "${_TC_PREFIX}objdump${_EXE}" CACHE FILEPATH "")
+set(CMAKE_SIZE          "${_TC_PREFIX}size${_EXE}"    CACHE FILEPATH "")
+set(CMAKE_AR            "${_TC_PREFIX}ar${_EXE}"      CACHE FILEPATH "")
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
@@ -70,7 +76,7 @@ set(CMAKE_C_FLAGS_DEBUG   "-Og -g3" CACHE STRING "")
 set(CMAKE_C_FLAGS_RELEASE "-O2 -g0" CACHE STRING "")
 
 set(CMAKE_EXE_LINKER_FLAGS
-    "${_COMMON_FLAGS_STR} -nostartfiles --specs=nano.specs -Wl,--gc-sections -Wl,--print-memory-usage"
+    "${_COMMON_FLAGS_STR} -nostartfiles --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,--print-memory-usage"
     CACHE STRING "")
 
 if(NOT CMAKE_BUILD_TYPE)

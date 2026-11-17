@@ -29,19 +29,19 @@ static uint16_t      s_cs_pin  = 0;
 static hal_status_t spi_tx(const uint8_t *buf, uint16_t len)
 {
     return (HAL_SPI_Transmit(&s_spi, (uint8_t *)buf, len, 100) == HAL_OK)
-           ? HAL_OK : HAL_ERR_TIMEOUT;
+           ? HAL_STATUS_OK : HAL_STATUS_ERR_TIMEOUT;
 }
 
 static hal_status_t spi_rx(uint8_t *buf, uint16_t len)
 {
     return (HAL_SPI_Receive(&s_spi, buf, len, 100) == HAL_OK)
-           ? HAL_OK : HAL_ERR_TIMEOUT;
+           ? HAL_STATUS_OK : HAL_STATUS_ERR_TIMEOUT;
 }
 
 static hal_status_t spi_transfer(const uint8_t *tx, uint8_t *rx, uint16_t len)
 {
     return (HAL_SPI_TransmitReceive(&s_spi, (uint8_t *)tx, rx, len, 100) == HAL_OK)
-           ? HAL_OK : HAL_ERR_TIMEOUT;
+           ? HAL_STATUS_OK : HAL_STATUS_ERR_TIMEOUT;
 }
 
 static void cs_assert(void)
@@ -100,11 +100,11 @@ static hal_status_t gpio_attach_irq(uint32_t pin_id, hal_gpio_edge_t edge,
                                     hal_gpio_irq_cb_t cb, void *user_data)
 {
     uint8_t line = (uint8_t)(pin_id & 0x0FU);
-    if (line >= MAX_EXTI_LINES) return HAL_ERR_PARAM;
+    if (line >= MAX_EXTI_LINES) return HAL_STATUS_ERR_PARAM;
     s_exti_cb  [line] = cb;
     s_exti_user[line] = user_data;
     (void)edge;   /* Edge configured in CubeMX / board init */
-    return HAL_OK;
+    return HAL_STATUS_OK;
 }
 
 static void gpio_detach_irq(uint32_t pin_id)

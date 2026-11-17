@@ -14,12 +14,12 @@ extern "C" {
 #endif
 
 typedef enum {
-    HAL_OK          = 0,
-    HAL_ERR_TIMEOUT = 1,
-    HAL_ERR_BUSY    = 2,
-    HAL_ERR_NACK    = 3,
-    HAL_ERR_FAULT   = 4,
-    HAL_ERR_PARAM   = 5,
+    HAL_STATUS_OK          = 0,
+    HAL_STATUS_ERR_TIMEOUT = 1,
+    HAL_STATUS_ERR_BUSY    = 2,
+    HAL_STATUS_ERR_NACK    = 3,
+    HAL_STATUS_ERR_FAULT   = 4,
+    HAL_STATUS_ERR_PARAM   = 5,
 } hal_status_t;
 
 typedef struct {

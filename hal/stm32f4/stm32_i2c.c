@@ -14,18 +14,18 @@ static hal_status_t i2c_write(uint8_t addr, const uint8_t *buf, uint16_t len)
 {
     HAL_StatusTypeDef st = HAL_I2C_Master_Transmit(
         &s_i2c, (uint16_t)(addr << 1), (uint8_t *)buf, len, I2C_TIMEOUT_MS);
-    if (st == HAL_OK)      return HAL_OK;
-    if (st == HAL_TIMEOUT) return HAL_ERR_TIMEOUT;
-    return HAL_ERR_NACK;
+    if (st == HAL_OK)      return HAL_STATUS_OK;
+    if (st == HAL_TIMEOUT) return HAL_STATUS_ERR_TIMEOUT;
+    return HAL_STATUS_ERR_NACK;
 }
 
 static hal_status_t i2c_read(uint8_t addr, uint8_t *buf, uint16_t len)
 {
     HAL_StatusTypeDef st = HAL_I2C_Master_Receive(
         &s_i2c, (uint16_t)(addr << 1), buf, len, I2C_TIMEOUT_MS);
-    if (st == HAL_OK)      return HAL_OK;
-    if (st == HAL_TIMEOUT) return HAL_ERR_TIMEOUT;
-    return HAL_ERR_NACK;
+    if (st == HAL_OK)      return HAL_STATUS_OK;
+    if (st == HAL_TIMEOUT) return HAL_STATUS_ERR_TIMEOUT;
+    return HAL_STATUS_ERR_NACK;
 }
 
 static hal_status_t i2c_read_reg(uint8_t addr, uint8_t reg,
@@ -34,9 +34,9 @@ static hal_status_t i2c_read_reg(uint8_t addr, uint8_t reg,
     HAL_StatusTypeDef st = HAL_I2C_Mem_Read(
         &s_i2c, (uint16_t)(addr << 1), reg,
         I2C_MEMADD_SIZE_8BIT, buf, len, I2C_TIMEOUT_MS);
-    if (st == HAL_OK)      return HAL_OK;
-    if (st == HAL_TIMEOUT) return HAL_ERR_TIMEOUT;
-    return HAL_ERR_NACK;
+    if (st == HAL_OK)      return HAL_STATUS_OK;
+    if (st == HAL_TIMEOUT) return HAL_STATUS_ERR_TIMEOUT;
+    return HAL_STATUS_ERR_NACK;
 }
 
 static hal_status_t i2c_write_reg(uint8_t addr, uint8_t reg,
@@ -45,9 +45,9 @@ static hal_status_t i2c_write_reg(uint8_t addr, uint8_t reg,
     HAL_StatusTypeDef st = HAL_I2C_Mem_Write(
         &s_i2c, (uint16_t)(addr << 1), reg,
         I2C_MEMADD_SIZE_8BIT, (uint8_t *)buf, len, I2C_TIMEOUT_MS);
-    if (st == HAL_OK)      return HAL_OK;
-    if (st == HAL_TIMEOUT) return HAL_ERR_TIMEOUT;
-    return HAL_ERR_NACK;
+    if (st == HAL_OK)      return HAL_STATUS_OK;
+    if (st == HAL_TIMEOUT) return HAL_STATUS_ERR_TIMEOUT;
+    return HAL_STATUS_ERR_NACK;
 }
 
 bool stm32_i2c_init(hal_i2c_t *out, uint8_t instance, uint32_t clk_hz)

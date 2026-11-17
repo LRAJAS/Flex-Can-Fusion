@@ -117,6 +117,15 @@ static bool test_timing_validate(void)
     assert(can_timing_validate(&CAN_TIMING_STM32F4_250K));
     assert(can_timing_validate(&CAN_TIMING_MCP2515_16MHz_500K));
     assert(can_timing_validate(&CAN_TIMING_MCP2515_16MHz_250K));
+    assert(can_timing_validate(&CAN_TIMING_MCP2515_8MHz_500K));
+    assert(can_timing_validate(&CAN_TIMING_MCP2515_8MHz_250K));
+
+    assert(can_timing_actual_baud(&CAN_TIMING_STM32F4_500K) == 500000);
+    assert(can_timing_actual_baud(&CAN_TIMING_STM32F4_250K) == 250000);
+    assert(can_timing_actual_baud(&CAN_TIMING_MCP2515_16MHz_500K) == 500000);
+    assert(can_timing_actual_baud(&CAN_TIMING_MCP2515_16MHz_250K) == 250000);
+    assert(can_timing_actual_baud(&CAN_TIMING_MCP2515_8MHz_500K) == 500000);
+    assert(can_timing_actual_baud(&CAN_TIMING_MCP2515_8MHz_250K) == 250000);
     return true;
 }
 
