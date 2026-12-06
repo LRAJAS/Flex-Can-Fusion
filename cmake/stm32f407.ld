@@ -1,8 +1,8 @@
 /* cmake/stm32f407.ld
- * Linker Script — STM32F407VGT6
+ * Linker Script — STM32F407VET6
  *
  * Memory Map:
- *   FLASH  : 0x08000000  1024 KB  (program code + const data)
+ *   FLASH  : 0x08000000   512 KB  (program code + const data)
  *   RAM    : 0x20000000   128 KB  (data + bss + stack + heap)
  *   CCMRAM : 0x10000000    64 KB  (no DMA access — fast private RAM)
  */
@@ -14,7 +14,7 @@ _Min_Heap_Size  = 0x000;   /* No heap — FlexCAN never calls malloc */
 
 MEMORY
 {
-    FLASH  (rx)  : ORIGIN = 0x08000000, LENGTH = 1024K
+    FLASH  (rx)  : ORIGIN = 0x08000000, LENGTH = 512K
     RAM    (rwx) : ORIGIN = 0x20000000, LENGTH = 128K
     CCMRAM (rwx) : ORIGIN = 0x10000000, LENGTH = 64K
 }

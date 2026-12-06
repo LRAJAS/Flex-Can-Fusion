@@ -5,7 +5,7 @@
 #   cmake .. \
 #     -DTARGET_PLATFORM=stm32f4 \
 #     -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake \
-#     -DTOOLCHAIN_PATH="C:/ST/STM32CubeIDE_1.19.0/STM32CubeIDE/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32.13.3.rel1.win32_1.2.0.202502141121/tools/bin" \
+#     -DTOOLCHAIN_PATH="C:/ST/STM32CubeIDE_1.19.0/STM32CubeIDE/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32.13.3.rel1.win32_1.0.0.202411081344/tools/bin" \
 #     -DSTM32CUBEF4_PATH="C:/Users/lambe/STM32Cube/Repository/STM32Cube_FW_F4_V1.28.3"
 
 set(CMAKE_SYSTEM_NAME      Generic)

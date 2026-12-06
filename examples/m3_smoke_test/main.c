@@ -15,27 +15,6 @@
 #include "flexcan.h"
 #include "core/can_stack/can_timing.h"
 #include <string.h>
-#include <stdio.h>
-#include <stddef.h>
-
-/* =========================================================================
- * System Call Stubs (for newlib-nano / snprintf)
- * ========================================================================= */
-
-extern char _end;
-
-void *_sbrk(ptrdiff_t incr)
-{
-    static char *heap_end = NULL;
-    char *prev_heap_end;
-
-    if (heap_end == NULL) {
-        heap_end = &_end;
-    }
-    prev_heap_end = heap_end;
-    heap_end += incr;
-    return (void *)prev_heap_end;
-}
 
 /* =========================================================================
  * Global Handles & Definitions
@@ -61,8 +40,9 @@ static void SystemClock_Config(void)
     RCC_OscInitTypeDef osc_init = {0};
     RCC_ClkInitTypeDef clk_init = {0};
 
-    /* Enable Power Control clock */
+    /* Enable Power Control clock and configure Scale 1 for 168 MHz */
     __HAL_RCC_PWR_CLK_ENABLE();
+    __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
 
     /* Configure HSE and PLL
      * HSE = 8 MHz
@@ -146,6 +126,29 @@ static void uart_print(const char *str)
     HAL_UART_Transmit(&s_huart1, (const uint8_t *)str, (uint16_t)strlen(str), 1000);
 }
 
+static void uart_print_u32(uint32_t val)
+{
+    char buf[12];
+    uint8_t i = 0;
+
+    if (val == 0U) {
+        uart_print("0");
+        return;
+    }
+    while (val > 0U && i < (sizeof(buf) - 1U)) {
+        buf[i++] = (char)('0' + (val % 10U));
+        val /= 10U;
+    }
+    /* Reverse in place */
+    for (uint8_t j = 0; j < (i / 2U); j++) {
+        char tmp = buf[j];
+        buf[j] = buf[i - 1U - j];
+        buf[i - 1U - j] = tmp;
+    }
+    buf[i] = '\0';
+    uart_print(buf);
+}
+
 /* =========================================================================
  * Main Application
  * ========================================================================= */
@@ -179,13 +182,13 @@ int main(void)
     uart_print("[OK] Boot OK! Ready for MCP2515 wiring & CAN bring-up.\r\n\r\n");
 
     uint32_t heartbeat_cnt = 0;
-    char msg[64];
 
     while (1) {
         HAL_Delay(1000);
         heartbeat_cnt++;
-        snprintf(msg, sizeof(msg), "[Heartbeat #%lu] FlexCAN running\r\n", (unsigned long)heartbeat_cnt);
-        uart_print(msg);
+        uart_print("[Heartbeat #");
+        uart_print_u32(heartbeat_cnt);
+        uart_print("] FlexCAN running\r\n");
     }
 
     return 0;

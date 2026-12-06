@@ -88,6 +88,7 @@ elseif(TARGET_PLATFORM STREQUAL "stm32f4")
         examples/m3_smoke_test/main.c
         cmake/startup_stm32f407xx.s
     )
+    set_target_properties(m3_smoke_test PROPERTIES SUFFIX ".elf")
     target_include_directories(m3_smoke_test PRIVATE
         ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/include

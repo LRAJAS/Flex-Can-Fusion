@@ -94,8 +94,8 @@ No Rust. No Cargo. No FFI. No dynamic memory allocation.
 |---|---|---|
 | M0 | Repository Foundation | ✅ Complete |
 | M1 | Phase 1 Repository Refactor | ✅ Complete |
-| M2 | Unified Controller Interface (C VTable) | 🔲 Next |
-| M3 | STM32F407 Hardware Bring-Up | 🔲 Planned |
+| M2 | Unified Controller Interface (C VTable) | ✅ Complete |
+| M3 | STM32F407 Hardware Bring-Up | 🔄 In Progress (hibernating) |
 | M4a | micro-ROS Reference Integration | 🔲 Planned |
 | M4b | DroneCAN / Cyphal Integration | ⏸ Deferred — after M4a proves architecture |
 | M5 | RP2350 HAL Port | 🔲 Planned |
@@ -139,7 +139,7 @@ cmake -DTARGET_PLATFORM=host && make && ctest
 
 ## Planned Milestones
 
-### M2 — Unified Controller Interface (C VTable)
+### M2 — Unified Controller Interface (C VTable) ✅
 
 **Purpose:**
 Wire the MCP2515 driver to implement `flexcan_controller_ops_t` — the pure C
